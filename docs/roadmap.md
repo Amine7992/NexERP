@@ -6,7 +6,7 @@ Status is kept honest here: a phase is marked done only once its code compiles, 
 |---|---|---|
 | 0 | Repository analysis, architecture/tech decisions | Done |
 | 1 | Frontend scaffold, backend scaffold, Docker, env, docs, CI | Done |
-| 2 | Auth, users, roles, permissions, sessions, audit log | In progress |
+| 2 | Auth, users, roles, permissions, sessions, audit log | Backend done; frontend (login/session UI) not started |
 | 3 | ERP core: products, inventory, warehouses, customers, suppliers | Planned |
 | 4 | Business: sales, purchases, invoices, payments | Planned |
 | 5 | Enterprise: HR, finance, production, logistics | Planned |
@@ -24,3 +24,15 @@ Status is kept honest here: a phase is marked done only once its code compiles, 
 - **Docs:** this roadmap plus architecture, database, and security docs, kept in sync with what's actually implemented.
 
 Nothing in this phase talks to fake data — there simply isn't a business-data module yet. The next phase (auth/RBAC) is the first one with real persisted, permission-checked data.
+
+## Phase 2 — what actually landed (backend)
+
+- **Schema:** Flyway `V1__core_auth_schema.sql` (users, roles, permissions, role_permissions, user_roles, sessions, audit_logs, security_events) and `V2__seed_roles_and_permissions.sql` (the fixed permission catalog and default system roles).
+- **RBAC:** `Role`/`Permission` entities, `RoleService` (create custom roles, replace a role's permission set, delete non-system roles), REST endpoints under `/api/v1/roles` and `/api/v1/permissions`, every one gated by a specific permission (never just "is authenticated").
+- **Users:** `User` entity (soft-deletable, lockout-tracking), `UserService`/`UserController` under `/api/v1/users` — create, update profile, assign roles, deactivate/reactivate. Deletion is deactivation, not a hard delete.
+- **Auth:** JWT access tokens (permission codes embedded as claims, 15 min default) + opaque refresh tokens stored hashed in `sessions` with rotation-on-use and family-wide revocation if a rotated-out token is replayed. Redis-backed login rate limiting, account lockout after 5 failed attempts, self-service session listing/revocation (`GET`/`DELETE /api/v1/auth/sessions`).
+- **Audit/Security Center backend:** every login attempt, logout, token refresh/reuse, permission denial, and admin action (user/role CRUD, role assignment) writes a real `audit_logs` or `security_events` row through the normal code path — nothing seeded for show. Queryable via `/api/v1/audit-logs` and `/api/v1/security-events`.
+- **Bootstrap:** `AdminBootstrapRunner` creates the first `SUPER_ADMIN` account on an empty database (env-configured password, or a one-time-logged random one) — otherwise there'd be no way to create the first user at all.
+- **Tests:** `AuthFlowIntegrationTest` exercises the real HTTP stack — login success/failure, unauthenticated/under-permissioned requests rejected before reaching business logic, and refresh-token rotation with replay detection — plus fixes for two bugs the tests caught (security-critical writes being rolled back with their triggering exception; a `LazyInitializationException` from reading lazy associations after their transaction closed).
+
+**Not built yet:** password reset, email verification, MFA (noted as optional in the original brief), and — importantly — **no frontend work has happened since Phase 1's scaffold**. There is no login page, auth state, or protected routing in the React app yet; the API is real and tested but only reachable via HTTP calls so far.

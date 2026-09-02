@@ -15,7 +15,8 @@ PostgreSQL is the single system of record. Schema changes are made exclusively t
 
 | Migration | Purpose | Status |
 |---|---|---|
-| — | Core auth/RBAC schema (users, roles, permissions, role_permissions, user_roles, sessions, audit_logs, security_events) | Planned — Phase 2 |
+| `V1__core_auth_schema.sql` | users, roles, permissions, role_permissions, user_roles, sessions, audit_logs, security_events | Done |
+| `V2__seed_roles_and_permissions.sql` | Permission catalog + default system roles | Done |
 
 This table is updated as each migration lands; it is the honest record of what schema actually exists, as opposed to the full target table list in the top-level project brief (which describes the eventual system, not the current one).
 

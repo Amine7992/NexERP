@@ -29,8 +29,21 @@ This file documents conventions that apply across all endpoints rather than dupl
 
 ## Current endpoints
 
-| Endpoint | Purpose |
-|---|---|
-| `GET /actuator/health` | Liveness/readiness check |
+| Endpoint | Purpose | Auth |
+|---|---|---|
+| `GET /actuator/health` | Liveness/readiness check | public |
+| `POST /api/v1/auth/login` | Authenticate, issue access + refresh token | public |
+| `POST /api/v1/auth/refresh` | Rotate a refresh token for a new pair | public |
+| `POST /api/v1/auth/logout` | Revoke a refresh token | public |
+| `GET /api/v1/auth/sessions` | List the caller's own active sessions | authenticated |
+| `DELETE /api/v1/auth/sessions/{id}` | Revoke one of the caller's own sessions | authenticated |
+| `GET/POST/PATCH /api/v1/users`, `.../{id}` | User management | `users.view/create/update` |
+| `PUT /api/v1/users/{id}/roles` | Assign roles to a user | `users.update` |
+| `POST /api/v1/users/{id}/deactivate` \| `/reactivate` | Deactivate/reactivate a user | `users.delete` / `users.update` |
+| `GET/POST /api/v1/roles`, `.../{id}` | Role management | `roles.view` / `roles.manage` |
+| `PUT /api/v1/roles/{id}/permissions` | Replace a role's permission set | `roles.manage` |
+| `GET /api/v1/permissions` | List the permission catalog | `permissions.view` |
+| `GET /api/v1/audit-logs` | Filterable, paginated audit trail | `audit.view` |
+| `GET /api/v1/security-events` | Filterable, paginated security event feed | `security.view` |
 
 More endpoints are added, and this table updated, as each module ships (see `docs/roadmap.md`).
