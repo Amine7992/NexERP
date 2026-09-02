@@ -41,6 +41,12 @@ public class Permission {
     protected Permission() {
     }
 
+    public Permission(String code, String module, String description) {
+        this.code = code;
+        this.module = module;
+        this.description = description;
+    }
+
     public UUID getId() {
         return id;
     }

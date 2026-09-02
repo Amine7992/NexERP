@@ -57,6 +57,9 @@ app:
       secret: ${JWT_SECRET:change-me-in-env-this-is-a-dev-only-default-secret-value-32bytes-min}
       access-token-expiration-minutes: ${JWT_ACCESS_EXP_MIN:15}
       refresh-token-expiration-days: ${JWT_REFRESH_EXP_DAYS:7}
+  bootstrap:
+    admin-email: ${ADMIN_BOOTSTRAP_EMAIL:admin@nexerp.local}
+    admin-password: ${ADMIN_BOOTSTRAP_PASSWORD:}
 
 springdoc:
   swagger-ui:

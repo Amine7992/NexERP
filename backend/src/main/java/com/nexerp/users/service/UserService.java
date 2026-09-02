@@ -54,12 +54,16 @@ public class UserService {
                     );
                 }
         );
-        return userRepository.findAll(spec, pageable);
+        Page<User> page = userRepository.findAll(spec, pageable);
+        // Populate `roles` on the already-managed entities before the transaction
+        // closes - see findAllWithRolesByIdIn's Javadoc for why.
+        userRepository.findAllWithRolesByIdIn(page.getContent().stream().map(User::getId).toList());
+        return page;
     }
 
     @Transactional(readOnly = true)
     public User get(UUID id) {
-        return userRepository.findById(id)
+        return userRepository.findByIdWithRoles(id)
                 .filter(user -> !user.isDeleted())
                 .orElseThrow(() -> ApiException.notFound("User not found"));
     }

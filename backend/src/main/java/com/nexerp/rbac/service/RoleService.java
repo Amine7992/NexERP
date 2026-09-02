@@ -33,12 +33,12 @@ public class RoleService {
 
     @Transactional(readOnly = true)
     public List<Role> list() {
-        return roleRepository.findAll();
+        return roleRepository.findAllWithPermissions();
     }
 
     @Transactional(readOnly = true)
     public Role get(UUID id) {
-        return roleRepository.findById(id).orElseThrow(() -> ApiException.notFound("Role not found"));
+        return roleRepository.findByIdWithPermissions(id).orElseThrow(() -> ApiException.notFound("Role not found"));
     }
 
     public Role create(String name, String description, Set<String> permissionCodes) {
