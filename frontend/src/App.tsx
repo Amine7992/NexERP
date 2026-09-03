@@ -21,6 +21,11 @@ import PurchaseOrderDetailPage from '@/features/purchase-orders/PurchaseOrderDet
 import InvoicesPage from '@/features/invoices/InvoicesPage'
 import InvoiceFormPage from '@/features/invoices/InvoiceFormPage'
 import InvoiceDetailPage from '@/features/invoices/InvoiceDetailPage'
+import DepartmentsPage from '@/features/hr/departments/DepartmentsPage'
+import PositionsPage from '@/features/hr/positions/PositionsPage'
+import EmployeesPage from '@/features/hr/employees/EmployeesPage'
+import AttendancePage from '@/features/hr/attendance/AttendancePage'
+import MyAttendancePage from '@/features/hr/attendance/MyAttendancePage'
 
 function App() {
   useEffect(() => {
@@ -49,6 +54,11 @@ function App() {
           <Route path="/invoices" element={<InvoicesPage />} />
           <Route path="/invoices/new" element={<InvoiceFormPage />} />
           <Route path="/invoices/:id" element={<InvoiceDetailPage />} />
+          <Route path="/hr/departments" element={<DepartmentsPage />} />
+          <Route path="/hr/positions" element={<PositionsPage />} />
+          <Route path="/hr/employees" element={<EmployeesPage />} />
+          <Route path="/hr/attendance" element={<AttendancePage />} />
+          <Route path="/hr/my-attendance" element={<MyAttendancePage />} />
         </Route>
       </Route>
     </Routes>

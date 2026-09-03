@@ -11,6 +11,11 @@ import {
   ShoppingCart,
   ClipboardList,
   Receipt,
+  Building2,
+  IdCard,
+  Users2,
+  CalendarCheck,
+  CalendarClock,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth-store'
@@ -27,6 +32,11 @@ const navItems = [
   { to: '/sales-orders', label: 'Sales orders', icon: ShoppingCart, permission: 'sales.view' },
   { to: '/purchase-orders', label: 'Purchase orders', icon: ClipboardList, permission: 'purchases.view' },
   { to: '/invoices', label: 'Invoices', icon: Receipt, permission: 'finance.view' },
+  { to: '/hr/departments', label: 'Departments', icon: Building2, permission: 'hr.view' },
+  { to: '/hr/positions', label: 'Positions', icon: IdCard, permission: 'hr.view' },
+  { to: '/hr/employees', label: 'Employees', icon: Users2, permission: 'hr.view' },
+  { to: '/hr/attendance', label: 'Attendance', icon: CalendarCheck, permission: 'hr.view' },
+  { to: '/hr/my-attendance', label: 'My attendance', icon: CalendarClock, permission: 'hr.self.view' },
 ]
 
 export function Sidebar() {
