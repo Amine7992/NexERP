@@ -7,8 +7,8 @@ Status is kept honest here: a phase is marked done only once its code compiles, 
 | 0 | Repository analysis, architecture/tech decisions | Done |
 | 1 | Frontend scaffold, backend scaffold, Docker, env, docs, CI | Done |
 | 2 | Auth, users, roles, permissions, sessions, audit log | Done (backend + frontend) |
-| 3 | ERP core: products, inventory, warehouses, customers, suppliers | Backend done; no frontend screens yet |
-| 4 | Business: sales, purchases, invoices, payments | Backend done; no frontend screens yet |
+| 3 | ERP core: products, inventory, warehouses, customers, suppliers | Done (backend + frontend) |
+| 4 | Business: sales, purchases, invoices, payments | Done (backend + frontend) |
 | 5 | Enterprise: HR, finance, production, logistics | Planned |
 | 6 | Experience: dashboard, analytics, notifications, command palette, global search, animations, themes | Planned |
 | 7 | AI: forecasting, anomaly detection, insights, assistant | Planned |
@@ -49,7 +49,11 @@ Login page (react-hook-form + zod), a Zustand auth store that decodes the access
 - **Customers & suppliers:** full CRUD with a replace-on-update address book, under `/api/v1/customers` (`sales.*`) and `/api/v1/suppliers` (`purchases.*`).
 - **Tests:** `InventoryServiceTest` covers the actual stock math and invariants - insufficient-stock/insufficient-available rejections, transfer linking, reserve/release round-tripping - not just that endpoints respond.
 
-**Not built yet:** any frontend screens for products/inventory/customers/suppliers - this phase is backend-only so far.
+**Not built yet:** nothing outstanding for this phase's original scope.
+
+## Phase 3 — frontend
+
+Full screens for every Phase 3 entity, following the Phase 2 pattern (react-hook-form + zod, TanStack Query, permission-gated actions): Categories (flat list with parent picker), Products (paginated, search + category/status filters), Warehouses (list + active toggle), Customers and Suppliers (paginated, search + status filter, repeatable address-book fields via `useFieldArray`), and Inventory (stock levels / low-stock / movement-history tabs, plus a single "record movement" dialog covering stock-in, stock-out, transfer, signed adjustment, reserve and release-reservation). Added three new shared primitives the design system didn't have yet - `Dialog` (a small custom modal; no Radix in this project, so it's a portal + backdrop + Escape-to-close, not a dependency pull), `Select`, and `Textarea`. Sidebar nav extended with every new route, each filtered by the same permission the backend enforces. Not yet verified against a live backend or in an actual browser (no Docker/Postgres/Redis or browser tooling available in this environment) - `npm run build`, `npm run lint`, and `npm run test` all pass, and the dev server serves the app shell correctly, but no screen has been visually confirmed end-to-end.
 
 ## Phase 4 — what actually landed (backend)
 
@@ -60,4 +64,8 @@ Login page (react-hook-form + zod), a Zustand auth store that decodes the access
 - **Permissions:** reuses the existing `sales.*`, `purchases.*` and `finance.*` codes from the Phase 2 catalog (`purchases.approve` gates the approval step; `finance.create` covers all invoice/payment mutations, since the catalog has no separate `finance.update`) - no new permissions were added.
 - **Tests:** `SalesOrderServiceTest`, `PurchaseOrderServiceTest` and `InvoiceServiceTest` exercise the actual stock and money math - reservation/release/ship quantities, invalid status transitions, payment accumulation to PAID, overpayment and post-payment-cancellation rejections - not just that endpoints respond.
 
-**Not built yet:** any frontend screens for sales/purchases/invoices/payments; automatic overdue detection (an invoice only becomes OVERDUE via an explicit `mark-overdue` call, since there's no scheduler in the codebase yet).
+**Not built yet:** automatic overdue detection (an invoice only becomes OVERDUE via an explicit `mark-overdue` call, since there's no scheduler in the codebase yet).
+
+## Phase 4 — frontend
+
+Sales orders and purchase orders each get a list page (search + status filter), a create page with a dynamic line-item table (`useFieldArray`, product picker auto-fills unit price/cost, live subtotal), and a detail page rendering the current status plus only the lifecycle actions valid from that status and gated by the matching permission (e.g. a sales order only offers "Ship" from CONFIRMED/PROCESSING; a purchase order only offers "Approve" to a `purchases.approve` holder from SUBMITTED). Invoices get a list page, a create page that toggles between generating from a sales order (its lines are copied server-side) or manual line items, and a detail page showing items, the running payment list and balance due, with a "Record payment" dialog and status-appropriate actions (issue, mark overdue, cancel). Same verification caveat as the Phase 3 frontend: build/lint/test pass and the dev server boots the app shell, but no screen has been exercised against a live backend in a browser in this environment.
