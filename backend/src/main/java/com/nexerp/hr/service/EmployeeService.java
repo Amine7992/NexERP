@@ -10,6 +10,8 @@ import com.nexerp.hr.domain.Employee;
 import com.nexerp.hr.domain.EmployeeStatus;
 import com.nexerp.hr.domain.Position;
 import com.nexerp.hr.repository.EmployeeRepository;
+import com.nexerp.notifications.domain.NotificationType;
+import com.nexerp.notifications.service.NotificationService;
 import com.nexerp.users.service.UserService;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -31,16 +33,19 @@ public class EmployeeService {
     private final DepartmentService departmentService;
     private final PositionService positionService;
     private final UserService userService;
+    private final NotificationService notificationService;
     private final AuditService auditService;
     private final OrderNumberGenerator orderNumberGenerator;
 
     public EmployeeService(EmployeeRepository employeeRepository, DepartmentService departmentService,
-                            PositionService positionService, UserService userService, AuditService auditService,
+                            PositionService positionService, UserService userService,
+                            NotificationService notificationService, AuditService auditService,
                             OrderNumberGenerator orderNumberGenerator) {
         this.employeeRepository = employeeRepository;
         this.departmentService = departmentService;
         this.positionService = positionService;
         this.userService = userService;
+        this.notificationService = notificationService;
         this.auditService = auditService;
         this.orderNumberGenerator = orderNumberGenerator;
     }
@@ -118,6 +123,11 @@ public class EmployeeService {
             }
         }
         employee.setUserId(userId);
+        if (userId != null) {
+            notificationService.notify(userId, NotificationType.EMPLOYEE_ACCOUNT_LINKED, "Employee profile linked",
+                    "Your account has been linked to the employee profile for " + employee.getFirstName() + " "
+                            + employee.getLastName() + ".", "/hr/employees/me");
+        }
         auditService.recordSuccess(CurrentUser.id().orElse(null), AuditAction.EMPLOYEE_USER_ASSIGNED, "Employee",
                 id.toString(), null);
         return employee;

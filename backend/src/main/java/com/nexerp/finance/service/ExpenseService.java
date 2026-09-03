@@ -10,6 +10,8 @@ import com.nexerp.finance.domain.ExpenseCategory;
 import com.nexerp.finance.domain.ExpenseStatus;
 import com.nexerp.finance.domain.TransactionType;
 import com.nexerp.finance.repository.ExpenseRepository;
+import com.nexerp.notifications.domain.NotificationType;
+import com.nexerp.notifications.service.NotificationService;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -33,13 +35,16 @@ public class ExpenseService {
 
     private final ExpenseRepository expenseRepository;
     private final TransactionService transactionService;
+    private final NotificationService notificationService;
     private final AuditService auditService;
     private final OrderNumberGenerator orderNumberGenerator;
 
     public ExpenseService(ExpenseRepository expenseRepository, TransactionService transactionService,
-                           AuditService auditService, OrderNumberGenerator orderNumberGenerator) {
+                           NotificationService notificationService, AuditService auditService,
+                           OrderNumberGenerator orderNumberGenerator) {
         this.expenseRepository = expenseRepository;
         this.transactionService = transactionService;
+        this.notificationService = notificationService;
         this.auditService = auditService;
         this.orderNumberGenerator = orderNumberGenerator;
     }
@@ -96,6 +101,11 @@ public class ExpenseService {
         requireStatus(expense, ExpenseStatus.SUBMITTED, "approved");
         expense.setApprovedBy(CurrentUser.id().orElse(null));
         expense.setStatus(ExpenseStatus.APPROVED);
+        if (expense.getSubmittedBy() != null) {
+            notificationService.notify(expense.getSubmittedBy(), NotificationType.EXPENSE_APPROVED,
+                    "Expense approved", "Your expense " + expense.getExpenseNumber() + " was approved.",
+                    "/finance/expenses/" + expense.getId());
+        }
         audit(id, AuditAction.EXPENSE_APPROVED);
         return expense;
     }
@@ -107,6 +117,12 @@ public class ExpenseService {
         expense.setStatus(ExpenseStatus.REJECTED);
         if (reason != null && !reason.isBlank()) {
             expense.setNotes(reason);
+        }
+        if (expense.getSubmittedBy() != null) {
+            notificationService.notify(expense.getSubmittedBy(), NotificationType.EXPENSE_REJECTED,
+                    "Expense rejected", "Your expense " + expense.getExpenseNumber() + " was rejected."
+                            + (reason != null && !reason.isBlank() ? " Reason: " + reason : ""),
+                    "/finance/expenses/" + expense.getId());
         }
         audit(id, AuditAction.EXPENSE_REJECTED);
         return expense;
