@@ -13,7 +13,7 @@ Status is kept honest here: a phase is marked done only once its code compiles, 
 | 6 | Experience: dashboard, analytics, notifications, command palette, global search, animations, themes | Dashboard, notifications, search, themes done (backend + frontend); animations/deeper analytics not started |
 | 7 | AI: forecasting, anomaly detection, insights, assistant | Blocked - needs a user decision on LLM provider/API keys (see note below) |
 | 8 | Quality: tests, security audit, performance, accessibility | Security audit done; HTTP-level permission tests, frontend code-splitting, and a Dialog/palette focus-trap fix landed; full accessibility/performance audits not exhaustive |
-| 9 | Production readiness: CI/CD hardening, monitoring, deployment docs | Planned |
+| 9 | Production readiness: CI/CD hardening, monitoring, deployment docs | `.dockerignore` hardening done; monitoring/deployment-target work blocked on a user decision (see note below) |
 
 ## Phase 1 — what actually landed
 
@@ -161,3 +161,10 @@ Phase 7 (forecasting, anomaly detection, insights, an AI assistant) is intention
 - **Accessibility:** the shared `Dialog` component (used by every create/edit form in the app) and the Cmd/Ctrl+K `CommandPalette` (a separate custom overlay, not built on `Dialog`) had no keyboard focus trap - Tab could move focus out of an open modal into the page behind it, and closing didn't restore focus to whatever had opened it. Both now trap Tab/Shift+Tab, move focus in on open, and restore it on close, matching the `role="dialog"`/`aria-modal` semantics they already declared.
 
 **Not exhaustive:** this pass targeted the specific gaps found (permission-test coverage, bundle size, modal focus management) rather than a line-by-line accessibility audit (e.g. full screen-reader pass, color-contrast verification) or a load/perf-testing pass against a real database - both would need live infrastructure this environment doesn't have.
+
+## Phase 9 — Production readiness
+
+- **CI/CD hardening:** neither `backend/` nor `frontend/` had a `.dockerignore`. The backend Dockerfile only ever `COPY`s explicit paths (`.mvn/`, `mvnw`, `pom.xml`, `src/`), so it was never at risk of baking a stray local `.env` into the image, but the frontend Dockerfile does `COPY . .` in its build stage - without a `.dockerignore`, a developer's local `frontend/.env` (gitignored, but still present on disk) would be sent into the Docker build context. Added `.dockerignore` to both, excluding `.env*` (except `.env.example`), `node_modules`, `.git`, and build output. The existing Dockerfiles were otherwise already reasonably hardened (multi-stage builds, backend already runs as a non-root user) - not something this pass needed to fix.
+- **Not verified:** these `.dockerignore` files were not build-tested with a real `docker build`, since Docker isn't available in this environment (the same limitation already disclosed throughout this project) - they follow standard convention but haven't been run.
+
+**Blocked on a user decision, same reasoning as Phase 7:** a monitoring stack (Prometheus/Grafana? a hosted APM? cloud-native metrics?) and a real deployment target (which cloud provider, container orchestrator, secrets manager) are choices only the user can make - there's no existing code or doc in this repo committing to one, unlike Phase 6's WebSocket work where the architecture doc had already decided STOMP. Attempting either without that decision would mean inventing infrastructure nobody asked for.
