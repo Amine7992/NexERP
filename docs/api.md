@@ -76,5 +76,7 @@ This file documents conventions that apply across all endpoints rather than dupl
 | `POST /api/v1/expenses/{id}/{submit,approve,reject,mark-paid,cancel}` | Expense approval lifecycle | `finance.create` |
 | `GET /api/v1/finance/transactions` | Paginated transactions ledger (type/date filters) - system-populated only, no write endpoint | `finance.view` |
 | `GET /api/v1/finance/transactions/summary` | Total income/expense/net for a date range | `finance.view` |
+| `GET/POST/PUT /api/v1/production-orders`, `.../{id}` | Production order management (search/status/product filters) | `production.view/create/update` |
+| `POST /api/v1/production-orders/{id}/{plan,start,complete,cancel}` | Production order lifecycle transitions | `production.update` |
 
 More endpoints are added, and this table updated, as each module ships (see `docs/roadmap.md`).

@@ -9,7 +9,7 @@ Status is kept honest here: a phase is marked done only once its code compiles, 
 | 2 | Auth, users, roles, permissions, sessions, audit log | Done (backend + frontend) |
 | 3 | ERP core: products, inventory, warehouses, customers, suppliers | Done (backend + frontend) |
 | 4 | Business: sales, purchases, invoices, payments | Done (backend + frontend) |
-| 5 | Enterprise: HR, finance, production, logistics | HR + finance done (backend + frontend); production/logistics planned |
+| 5 | Enterprise: HR, finance, production, logistics | HR + finance + production done (backend + frontend); logistics planned |
 | 6 | Experience: dashboard, analytics, notifications, command palette, global search, animations, themes | Planned |
 | 7 | AI: forecasting, anomaly detection, insights, assistant | Planned |
 | 8 | Quality: tests, security audit, performance, accessibility | Planned |
@@ -100,3 +100,16 @@ Departments and Positions follow the Warehouse pattern (simple list + create/edi
 ## Phase 5 — Finance (frontend)
 
 Expenses get a paginated list (search + category/status filters), a create/edit dialog (edit only reachable from DRAFT), and a detail page exposing only the actions valid for the current status (submit, approve/reject with a reason prompt, mark paid, cancel), gated by `finance.create`. Transactions is a read-only ledger page - three summary tiles (total income/expense/net) for a date range plus a paginated, type-filterable table - with no create action anywhere in the UI, matching the backend's read-only design. Same verification caveat as the rest of the frontend: `tsc -b`, `npm run lint`, `npm run build`, and `npm run test` all pass, but no screen has been exercised against a live backend in a browser in this environment.
+
+## Phase 5 — Production (backend)
+
+- **Schema:** `V11__production_schema.sql` (`production_orders`, `production_order_items` - a per-order bill of materials rather than a separate persistent recipe entity, since nothing in this phase needs to reuse a recipe across multiple orders). `order_number` uses the same `OrderNumberGenerator` as every other order type (`MO-` prefix).
+- **Production orders:** `ProductionOrderService` mirrors `SalesOrderService`'s reserve/consume shape exactly - DRAFT → PLANNED (reserves every component at the order's warehouse) → IN_PROGRESS (releases that reservation and consumes the components for real) → COMPLETED (stocks in the finished product), or CANCELLED before IN_PROGRESS (releasing any reservation first). `InventoryService` remains the only code path that ever touches stock quantities. Items are only editable while DRAFT.
+- **Permissions:** reuses `production.view/create/update` from the Phase 2 catalog - no new permissions were added.
+- **Tests:** `ProductionOrderServiceTest` mirrors `SalesOrderServiceTest`'s coverage - reservation/consumption/production quantities, insufficient-component-stock rejection, invalid status transitions.
+
+**Not built yet:** nothing outstanding for this slice's scope.
+
+## Phase 5 — Production (frontend)
+
+A list page (search + status filter), a create page with a dynamic component-line table (product picker, live-editable required quantities), and a detail page exposing only the lifecycle action valid for the current status (Plan, Start, Complete, Cancel), gated by `production.update`. Same verification caveat as the rest of the frontend.
