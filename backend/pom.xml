@@ -17,6 +17,11 @@
 
 	<properties>
 		<java.version>21</java.version>
+		<db.host>localhost</db.host>
+		<db.port>5432</db.port>
+		<db.name>nexerp</db.name>
+		<db.user>nexerp</db.user>
+		<db.password>nexerp</db.password>
 	</properties>
 
 	<dependencies>
@@ -129,6 +134,39 @@
 							<artifactId>lombok</artifactId>
 						</exclude>
 					</excludes>
+				</configuration>
+			</plugin>
+			<plugin>
+				<!--
+					Validates the Flyway migration files against a real PostgreSQL
+					instance (`mvn flyway:migrate`). Not bound to any lifecycle phase:
+					the test suite runs against H2 with Flyway disabled, so without this
+					plugin nothing in the build ever applies these SQL files to Postgres,
+					and a migration that is invalid or Postgres-incompatible would only
+					surface at deploy time.
+				-->
+				<groupId>org.flywaydb</groupId>
+				<artifactId>flyway-maven-plugin</artifactId>
+				<version>11.7.2</version>
+				<dependencies>
+					<dependency>
+						<groupId>org.flywaydb</groupId>
+						<artifactId>flyway-database-postgresql</artifactId>
+						<version>11.7.2</version>
+					</dependency>
+					<dependency>
+						<groupId>org.postgresql</groupId>
+						<artifactId>postgresql</artifactId>
+						<version>${postgresql.version}</version>
+					</dependency>
+				</dependencies>
+				<configuration>
+					<url>jdbc:postgresql://${db.host}:${db.port}/${db.name}</url>
+					<user>${db.user}</user>
+					<password>${db.password}</password>
+					<locations>
+						<location>filesystem:src/main/resources/db/migration</location>
+					</locations>
 				</configuration>
 			</plugin>
 		</plugins>
