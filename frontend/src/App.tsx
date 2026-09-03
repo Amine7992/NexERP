@@ -32,6 +32,8 @@ import TransactionsPage from '@/features/finance/transactions/TransactionsPage'
 import ProductionOrdersPage from '@/features/production/ProductionOrdersPage'
 import ProductionOrderFormPage from '@/features/production/ProductionOrderFormPage'
 import ProductionOrderDetailPage from '@/features/production/ProductionOrderDetailPage'
+import ShipmentsPage from '@/features/logistics/ShipmentsPage'
+import ShipmentDetailPage from '@/features/logistics/ShipmentDetailPage'
 
 function App() {
   useEffect(() => {
@@ -71,6 +73,8 @@ function App() {
           <Route path="/production-orders" element={<ProductionOrdersPage />} />
           <Route path="/production-orders/new" element={<ProductionOrderFormPage />} />
           <Route path="/production-orders/:id" element={<ProductionOrderDetailPage />} />
+          <Route path="/shipments" element={<ShipmentsPage />} />
+          <Route path="/shipments/:id" element={<ShipmentDetailPage />} />
         </Route>
       </Route>
     </Routes>

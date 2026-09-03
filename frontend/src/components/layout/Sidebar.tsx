@@ -19,6 +19,7 @@ import {
   Wallet,
   ArrowLeftRight,
   Factory,
+  PackageCheck,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth-store'
@@ -43,6 +44,7 @@ const navItems = [
   { to: '/finance/expenses', label: 'Expenses', icon: Wallet, permission: 'finance.view' },
   { to: '/finance/transactions', label: 'Transactions', icon: ArrowLeftRight, permission: 'finance.view' },
   { to: '/production-orders', label: 'Production orders', icon: Factory, permission: 'production.view' },
+  { to: '/shipments', label: 'Shipments', icon: PackageCheck, permission: 'logistics.view' },
 ]
 
 export function Sidebar() {
