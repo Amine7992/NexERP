@@ -18,6 +18,7 @@ import {
   CalendarClock,
   Wallet,
   ArrowLeftRight,
+  Factory,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth-store'
@@ -41,6 +42,7 @@ const navItems = [
   { to: '/hr/my-attendance', label: 'My attendance', icon: CalendarClock, permission: 'hr.self.view' },
   { to: '/finance/expenses', label: 'Expenses', icon: Wallet, permission: 'finance.view' },
   { to: '/finance/transactions', label: 'Transactions', icon: ArrowLeftRight, permission: 'finance.view' },
+  { to: '/production-orders', label: 'Production orders', icon: Factory, permission: 'production.view' },
 ]
 
 export function Sidebar() {
