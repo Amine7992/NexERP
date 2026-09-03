@@ -1,11 +1,32 @@
 import { NavLink } from 'react-router-dom'
-import { LayoutDashboard, Users } from 'lucide-react'
+import {
+  LayoutDashboard,
+  Users,
+  Contact,
+  Truck,
+  FolderTree,
+  Package,
+  Warehouse,
+  Boxes,
+  ShoppingCart,
+  ClipboardList,
+  Receipt,
+} from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth-store'
 
 const navItems = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, permission: null as string | null },
   { to: '/users', label: 'Users', icon: Users, permission: 'users.view' },
+  { to: '/customers', label: 'Customers', icon: Contact, permission: 'sales.view' },
+  { to: '/suppliers', label: 'Suppliers', icon: Truck, permission: 'purchases.view' },
+  { to: '/categories', label: 'Categories', icon: FolderTree, permission: 'inventory.view' },
+  { to: '/products', label: 'Products', icon: Package, permission: 'inventory.view' },
+  { to: '/warehouses', label: 'Warehouses', icon: Warehouse, permission: 'inventory.view' },
+  { to: '/inventory', label: 'Inventory', icon: Boxes, permission: 'inventory.view' },
+  { to: '/sales-orders', label: 'Sales orders', icon: ShoppingCart, permission: 'sales.view' },
+  { to: '/purchase-orders', label: 'Purchase orders', icon: ClipboardList, permission: 'purchases.view' },
+  { to: '/invoices', label: 'Invoices', icon: Receipt, permission: 'finance.view' },
 ]
 
 export function Sidebar() {

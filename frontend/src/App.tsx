@@ -6,6 +6,21 @@ import { AppShell } from '@/components/layout/AppShell'
 import LoginPage from '@/features/auth/LoginPage'
 import DashboardPage from '@/features/dashboard/DashboardPage'
 import UsersPage from '@/features/users/UsersPage'
+import CustomersPage from '@/features/customers/CustomersPage'
+import SuppliersPage from '@/features/suppliers/SuppliersPage'
+import CategoriesPage from '@/features/categories/CategoriesPage'
+import ProductsPage from '@/features/products/ProductsPage'
+import WarehousesPage from '@/features/warehouses/WarehousesPage'
+import InventoryPage from '@/features/inventory/InventoryPage'
+import SalesOrdersPage from '@/features/sales-orders/SalesOrdersPage'
+import SalesOrderFormPage from '@/features/sales-orders/SalesOrderFormPage'
+import SalesOrderDetailPage from '@/features/sales-orders/SalesOrderDetailPage'
+import PurchaseOrdersPage from '@/features/purchase-orders/PurchaseOrdersPage'
+import PurchaseOrderFormPage from '@/features/purchase-orders/PurchaseOrderFormPage'
+import PurchaseOrderDetailPage from '@/features/purchase-orders/PurchaseOrderDetailPage'
+import InvoicesPage from '@/features/invoices/InvoicesPage'
+import InvoiceFormPage from '@/features/invoices/InvoiceFormPage'
+import InvoiceDetailPage from '@/features/invoices/InvoiceDetailPage'
 
 function App() {
   useEffect(() => {
@@ -19,6 +34,21 @@ function App() {
         <Route element={<AppShell />}>
           <Route path="/" element={<DashboardPage />} />
           <Route path="/users" element={<UsersPage />} />
+          <Route path="/customers" element={<CustomersPage />} />
+          <Route path="/suppliers" element={<SuppliersPage />} />
+          <Route path="/categories" element={<CategoriesPage />} />
+          <Route path="/products" element={<ProductsPage />} />
+          <Route path="/warehouses" element={<WarehousesPage />} />
+          <Route path="/inventory" element={<InventoryPage />} />
+          <Route path="/sales-orders" element={<SalesOrdersPage />} />
+          <Route path="/sales-orders/new" element={<SalesOrderFormPage />} />
+          <Route path="/sales-orders/:id" element={<SalesOrderDetailPage />} />
+          <Route path="/purchase-orders" element={<PurchaseOrdersPage />} />
+          <Route path="/purchase-orders/new" element={<PurchaseOrderFormPage />} />
+          <Route path="/purchase-orders/:id" element={<PurchaseOrderDetailPage />} />
+          <Route path="/invoices" element={<InvoicesPage />} />
+          <Route path="/invoices/new" element={<InvoiceFormPage />} />
+          <Route path="/invoices/:id" element={<InvoiceDetailPage />} />
         </Route>
       </Route>
     </Routes>
