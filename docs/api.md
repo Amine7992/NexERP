@@ -45,5 +45,14 @@ This file documents conventions that apply across all endpoints rather than dupl
 | `GET /api/v1/permissions` | List the permission catalog | `permissions.view` |
 | `GET /api/v1/audit-logs` | Filterable, paginated audit trail | `audit.view` |
 | `GET /api/v1/security-events` | Filterable, paginated security event feed | `security.view` |
+| `GET/POST/PUT/DELETE /api/v1/categories`, `.../{id}` | Category management | `inventory.view/create/update/delete` |
+| `GET/POST/PUT/DELETE /api/v1/products`, `.../{id}` | Product management (search/category/status filters) | `inventory.view/create/update/delete` |
+| `GET/POST/PUT /api/v1/warehouses`, `.../{id}` | Warehouse management | `inventory.view/create/update` |
+| `GET /api/v1/inventory` | Paginated stock levels (filter by product/warehouse) | `inventory.view` |
+| `GET /api/v1/inventory/low-stock` | Stock at/below each product's reorder point | `inventory.view` |
+| `GET /api/v1/inventory/movements` | Paginated stock movement ledger | `inventory.view` |
+| `POST /api/v1/inventory/{stock-in,stock-out,transfer,adjust,reserve,release-reservation}` | Stock operations | `inventory.update` |
+| `GET/POST/PUT/DELETE /api/v1/customers`, `.../{id}` | Customer management | `sales.view/create/update` |
+| `GET/POST/PUT/DELETE /api/v1/suppliers`, `.../{id}` | Supplier management | `purchases.view/create/update` |
 
 More endpoints are added, and this table updated, as each module ships (see `docs/roadmap.md`).

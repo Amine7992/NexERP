@@ -6,8 +6,8 @@ Status is kept honest here: a phase is marked done only once its code compiles, 
 |---|---|---|
 | 0 | Repository analysis, architecture/tech decisions | Done |
 | 1 | Frontend scaffold, backend scaffold, Docker, env, docs, CI | Done |
-| 2 | Auth, users, roles, permissions, sessions, audit log | Backend done; frontend (login/session UI) not started |
-| 3 | ERP core: products, inventory, warehouses, customers, suppliers | Planned |
+| 2 | Auth, users, roles, permissions, sessions, audit log | Done (backend + frontend) |
+| 3 | ERP core: products, inventory, warehouses, customers, suppliers | Backend done; no frontend screens yet |
 | 4 | Business: sales, purchases, invoices, payments | Planned |
 | 5 | Enterprise: HR, finance, production, logistics | Planned |
 | 6 | Experience: dashboard, analytics, notifications, command palette, global search, animations, themes | Planned |
@@ -35,4 +35,18 @@ Nothing in this phase talks to fake data — there simply isn't a business-data 
 - **Bootstrap:** `AdminBootstrapRunner` creates the first `SUPER_ADMIN` account on an empty database (env-configured password, or a one-time-logged random one) — otherwise there'd be no way to create the first user at all.
 - **Tests:** `AuthFlowIntegrationTest` exercises the real HTTP stack — login success/failure, unauthenticated/under-permissioned requests rejected before reaching business logic, and refresh-token rotation with replay detection — plus fixes for two bugs the tests caught (security-critical writes being rolled back with their triggering exception; a `LazyInitializationException` from reading lazy associations after their transaction closed).
 
-**Not built yet:** password reset, email verification, MFA (noted as optional in the original brief), and — importantly — **no frontend work has happened since Phase 1's scaffold**. There is no login page, auth state, or protected routing in the React app yet; the API is real and tested but only reachable via HTTP calls so far.
+**Not built yet:** password reset, email verification, MFA (noted as optional in the original brief).
+
+## Phase 2 — frontend
+
+Login page (react-hook-form + zod), a Zustand auth store that decodes the access token's permission claims for UI hints (the backend remains the sole enforcer), an axios interceptor that attaches the token and transparently rotates it via `/auth/refresh` on a 401, a protected-route wrapper, an app shell (sidebar filtered by actual permissions + topbar), and a Users screen wired to the real API (search, pagination, loading/error/empty states). Refresh tokens live in `localStorage` (the backend issues them as a JSON field, not an httpOnly cookie - a documented trade-off). Not yet verified against a live backend or in an actual browser in this environment (no Docker/Postgres/Redis or browser tooling available) - build/lint/test all pass, but a real login has not been visually confirmed.
+
+## Phase 3 — what actually landed (backend)
+
+- **Schema:** `V3__inventory_schema.sql` (categories, products, warehouses, inventory stock levels, and the append-only `inventory_movements` ledger) and `V4__customers_suppliers_schema.sql` (customers/suppliers with address books).
+- **Categories & products:** hierarchical categories (self-referential, blocks deletion while products are assigned), SKU-unique soft-deletable products, full CRUD under `/api/v1/categories` and `/api/v1/products`.
+- **Warehouses & stock:** `InventoryService` is the single code path allowed to change stock quantities - stock-in, stock-out, transfer (linked movement pair via a shared `transfer_group_id`), signed adjustment, and reserve/release - each atomically updating the materialized `Inventory` row alongside an `InventoryMovement` ledger row, so the two can never drift. Exposed under `/api/v1/warehouses` and `/api/v1/inventory` (including a low-stock view and paginated movement history).
+- **Customers & suppliers:** full CRUD with a replace-on-update address book, under `/api/v1/customers` (`sales.*`) and `/api/v1/suppliers` (`purchases.*`).
+- **Tests:** `InventoryServiceTest` covers the actual stock math and invariants - insufficient-stock/insufficient-available rejections, transfer linking, reserve/release round-tripping - not just that endpoints respond.
+
+**Not built yet:** any frontend screens for products/inventory/customers/suppliers - this phase is backend-only so far.
