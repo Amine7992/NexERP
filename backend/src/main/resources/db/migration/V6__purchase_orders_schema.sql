@@ -1,7 +1,8 @@
 -- Purchase orders. Receiving warehouse is fixed per order, mirroring
 -- sales_orders' fixed shipping warehouse.
-
-CREATE SEQUENCE purchase_order_number_seq START WITH 1;
+-- order_number is generated in application code (OrderNumberGenerator), not
+-- a DB sequence, so numbering behaves identically on Postgres and the H2
+-- test database.
 
 CREATE TABLE purchase_orders (
     id           UUID PRIMARY KEY,

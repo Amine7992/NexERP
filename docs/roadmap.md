@@ -8,7 +8,7 @@ Status is kept honest here: a phase is marked done only once its code compiles, 
 | 1 | Frontend scaffold, backend scaffold, Docker, env, docs, CI | Done |
 | 2 | Auth, users, roles, permissions, sessions, audit log | Done (backend + frontend) |
 | 3 | ERP core: products, inventory, warehouses, customers, suppliers | Backend done; no frontend screens yet |
-| 4 | Business: sales, purchases, invoices, payments | Planned |
+| 4 | Business: sales, purchases, invoices, payments | Backend done; no frontend screens yet |
 | 5 | Enterprise: HR, finance, production, logistics | Planned |
 | 6 | Experience: dashboard, analytics, notifications, command palette, global search, animations, themes | Planned |
 | 7 | AI: forecasting, anomaly detection, insights, assistant | Planned |
@@ -50,3 +50,14 @@ Login page (react-hook-form + zod), a Zustand auth store that decodes the access
 - **Tests:** `InventoryServiceTest` covers the actual stock math and invariants - insufficient-stock/insufficient-available rejections, transfer linking, reserve/release round-tripping - not just that endpoints respond.
 
 **Not built yet:** any frontend screens for products/inventory/customers/suppliers - this phase is backend-only so far.
+
+## Phase 4 — what actually landed (backend)
+
+- **Schema:** `V5__sales_orders_schema.sql`, `V6__purchase_orders_schema.sql`, `V7__invoices_payments_schema.sql`. Order/invoice numbers (`OrderNumberGenerator`) are generated in application code rather than a DB sequence, since the test database is built from Hibernate's create-drop DDL and never sees the Flyway migrations.
+- **Sales orders:** `SalesOrderService` owns the full lifecycle - DRAFT → CONFIRMED → PROCESSING → SHIPPED → DELIVERED → COMPLETED, or CANCELLED. Confirming reserves stock for every line at the order's warehouse through `InventoryService`; shipping releases that reservation and stocks it out for real; cancelling before shipment gives any reserved stock back. Items are only editable while DRAFT. Exposed under `/api/v1/sales-orders`.
+- **Purchase orders:** `PurchaseOrderService` mirrors the sales lifecycle - DRAFT → SUBMITTED → APPROVED → ORDERED → RECEIVED → COMPLETED, or CANCELLED (only before RECEIVED). No reservation step; stock only moves on receipt, when every line is stocked in at the order's warehouse. Exposed under `/api/v1/purchase-orders`.
+- **Invoices & payments:** `InvoiceService` builds an invoice either from explicit line items or by copying a sales order's lines as a one-time snapshot (later order edits never rewrite an issued invoice). Payments accumulate against an issued invoice until they reach its total, at which point it's marked PAID automatically; an overpayment is rejected outright rather than tracked as credit. Exposed under `/api/v1/invoices`.
+- **Permissions:** reuses the existing `sales.*`, `purchases.*` and `finance.*` codes from the Phase 2 catalog (`purchases.approve` gates the approval step; `finance.create` covers all invoice/payment mutations, since the catalog has no separate `finance.update`) - no new permissions were added.
+- **Tests:** `SalesOrderServiceTest`, `PurchaseOrderServiceTest` and `InvoiceServiceTest` exercise the actual stock and money math - reservation/release/ship quantities, invalid status transitions, payment accumulation to PAID, overpayment and post-payment-cancellation rejections - not just that endpoints respond.
+
+**Not built yet:** any frontend screens for sales/purchases/invoices/payments; automatic overdue detection (an invoice only becomes OVERDUE via an explicit `mark-overdue` call, since there's no scheduler in the codebase yet).

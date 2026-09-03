@@ -2,8 +2,9 @@
 -- order it was generated from, but invoice_items are its own copy (not a
 -- live view of sales_order_items) so a later change to the order never
 -- silently rewrites an already-issued invoice.
-
-CREATE SEQUENCE invoice_number_seq START WITH 1;
+-- invoice_number is generated in application code (OrderNumberGenerator),
+-- not a DB sequence, so numbering behaves identically on Postgres and the
+-- H2 test database.
 
 CREATE TABLE invoices (
     id             UUID PRIMARY KEY,

@@ -1,7 +1,8 @@
 -- Sales orders. Ship-from warehouse is fixed per order (no split shipments
 -- in this phase) so stock reservation/fulfillment always has one target.
-
-CREATE SEQUENCE sales_order_number_seq START WITH 1;
+-- order_number is generated in application code (OrderNumberGenerator), not
+-- a DB sequence, so numbering behaves identically on Postgres and the H2
+-- test database.
 
 CREATE TABLE sales_orders (
     id           UUID PRIMARY KEY,
