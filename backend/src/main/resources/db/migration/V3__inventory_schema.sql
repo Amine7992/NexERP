@@ -69,7 +69,11 @@ CREATE TABLE inventory_movements (
     product_id        UUID NOT NULL REFERENCES products (id) ON DELETE RESTRICT,
     warehouse_id      UUID NOT NULL REFERENCES warehouses (id) ON DELETE RESTRICT,
     movement_type     VARCHAR(20) NOT NULL
-                          CHECK (movement_type IN ('STOCK_IN', 'STOCK_OUT', 'TRANSFER_OUT', 'TRANSFER_IN', 'ADJUSTMENT', 'RESERVATION', 'RESERVATION_RELEASE')),
+                          CHECK (movement_type IN (
+                              'STOCK_IN', 'STOCK_OUT', 'TRANSFER_OUT', 'TRANSFER_IN',
+                              'ADJUSTMENT_INCREASE', 'ADJUSTMENT_DECREASE',
+                              'RESERVATION', 'RESERVATION_RELEASE'
+                          )),
     quantity          NUMERIC(14, 2) NOT NULL CHECK (quantity > 0),
     transfer_group_id UUID,
     reason            VARCHAR(255),
