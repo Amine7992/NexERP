@@ -12,7 +12,7 @@ Status is kept honest here: a phase is marked done only once its code compiles, 
 | 5 | Enterprise: HR, finance, production, logistics | Done (backend + frontend) |
 | 6 | Experience: dashboard, analytics, notifications, command palette, global search, animations, themes | Dashboard, notifications, search, themes done (backend + frontend); animations/deeper analytics not started |
 | 7 | AI: forecasting, anomaly detection, insights, assistant | Blocked - needs a user decision on LLM provider/API keys (see note below) |
-| 8 | Quality: tests, security audit, performance, accessibility | Planned |
+| 8 | Quality: tests, security audit, performance, accessibility | Security audit done; HTTP-level permission tests, frontend code-splitting, and a Dialog/palette focus-trap fix landed; full accessibility/performance audits not exhaustive |
 | 9 | Production readiness: CI/CD hardening, monitoring, deployment docs | Planned |
 
 ## Phase 1 — what actually landed
@@ -152,3 +152,12 @@ Phase 6's scope is seven items: dashboard, analytics, notifications, command pal
 ## A note on Phase 7 (AI)
 
 Phase 7 (forecasting, anomaly detection, insights, an AI assistant) is intentionally not started. Every other phase in this project has been buildable from the existing code, roadmap, and architecture docs alone; Phase 7 is different; it requires a decision only the user can make - which LLM provider to integrate (and its API key/credentials), since this environment has none configured. Building a "real" AI feature without that would mean either fabricating responses (explicitly ruled out) or leaving a dead integration point, so this phase is left as `Blocked` rather than attempted.
+
+## Phase 8 — Quality
+
+- **Security audit:** a focused review of everything built in Phases 4-6 found no high/medium-confidence vulnerabilities - see `docs/security.md`'s "Security review (Phase 8)" section for exactly what was checked and the one candidate finding investigated and explained (a pre-existing lack of maker/checker separation on expense/purchase-order approval, not a new defect).
+- **Tests:** added `PermissionEnforcementIntegrationTest` - the HTTP-level counterpart every module built this session was missing. `AuthFlowIntegrationTest` (Phase 2) already proved the security model works end-to-end for auth/users; nothing previously proved a `@PreAuthorize` annotation on any sales/purchases/finance/hr/production/logistics/notifications/search controller was actually present and spelled correctly over real HTTP, only that each service's own business rules worked when called directly (bypassing Spring Security). The new test hits 15 representative endpoints across every module added this session with (a) no token, (b) a token missing the required permission, and (c) a token holding it - using a self-contained JWT for a user that doesn't exist in the database at all, since access tokens carry their permission claims and need no DB round trip to check. All 46 assertions passed on the first run.
+- **Performance:** the frontend's single JS bundle had grown to ~783 kB (a build warning), all of it shipped on first load regardless of which screen was visited. Converted every route to `React.lazy()` + one `<Suspense>` boundary - the main bundle dropped to ~305 kB and each screen now loads its own small chunk on demand. No backend N+1 concerns found: every new list endpoint added this session followed the existing batch-fetch-join pattern (`findAllWithDetailsByIdIn` et al.) from the start.
+- **Accessibility:** the shared `Dialog` component (used by every create/edit form in the app) and the Cmd/Ctrl+K `CommandPalette` (a separate custom overlay, not built on `Dialog`) had no keyboard focus trap - Tab could move focus out of an open modal into the page behind it, and closing didn't restore focus to whatever had opened it. Both now trap Tab/Shift+Tab, move focus in on open, and restore it on close, matching the `role="dialog"`/`aria-modal` semantics they already declared.
+
+**Not exhaustive:** this pass targeted the specific gaps found (permission-test coverage, bundle size, modal focus management) rather than a line-by-line accessibility audit (e.g. full screen-reader pass, color-contrast verification) or a load/perf-testing pass against a real database - both would need live infrastructure this environment doesn't have.

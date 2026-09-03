@@ -35,6 +35,10 @@ Authentication-adjacent activity (failed logins, new-device logins, permission-d
 - Security headers: `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, HSTS.
 - CSRF protection is not needed for the stateless, bearer-token JSON API (no cookie-based session), but is revisited if any cookie-based flow is ever introduced.
 
+## Security review (Phase 8)
+
+A focused security review of everything built in Phases 4-6 (sales/purchases/invoicing, HR/finance/production/logistics, dashboard/notifications/search/themes) found no high- or medium-confidence vulnerabilities. Specifically verified: the new WebSocket/STOMP layer authenticates the CONNECT frame with the same `JwtService` REST uses and can't be used to subscribe to another user's private queue; global search gates every result category on the matching module's `.view` permission before querying it; every notification endpoint is scoped server-side to the caller's own `userId` (no IDOR on `markRead`); every new mutating endpoint carries a `@PreAuthorize` consistent with the existing `module.action` convention. One candidate (no maker/checker separation on expense approval - a `finance.create` holder can approve/pay their own submitted expense) was investigated and found to be a pre-existing characteristic of the module-level RBAC model itself (the same pattern already exists for purchase-order approval), not a defect introduced by this work - documented here rather than silently dropped, since a future phase may want a dedicated approval permission if that separation becomes a real requirement.
+
 ## AI assistant boundary
 
 The AI assistant and any AI-driven insight only ever queries data through the same permission-checked service layer the REST API uses. It is never granted a raw database connection or an unfiltered query path, so it cannot show a user data their role wouldn't otherwise let them see.
