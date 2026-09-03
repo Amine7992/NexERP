@@ -22,4 +22,14 @@ public final class CurrentUser {
     public static Optional<UUID> id() {
         return get().map(UserPrincipal::getId);
     }
+
+    /**
+     * For code paths (like global search) that assemble results across
+     * several permission domains in one response and need to check
+     * per-section access explicitly, rather than gating the whole endpoint
+     * with a single @PreAuthorize.
+     */
+    public static boolean hasAuthority(String code) {
+        return get().map(p -> p.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals(code))).orElse(false);
+    }
 }
