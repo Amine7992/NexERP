@@ -26,6 +26,9 @@ import PositionsPage from '@/features/hr/positions/PositionsPage'
 import EmployeesPage from '@/features/hr/employees/EmployeesPage'
 import AttendancePage from '@/features/hr/attendance/AttendancePage'
 import MyAttendancePage from '@/features/hr/attendance/MyAttendancePage'
+import ExpensesPage from '@/features/finance/expenses/ExpensesPage'
+import ExpenseDetailPage from '@/features/finance/expenses/ExpenseDetailPage'
+import TransactionsPage from '@/features/finance/transactions/TransactionsPage'
 
 function App() {
   useEffect(() => {
@@ -59,6 +62,9 @@ function App() {
           <Route path="/hr/employees" element={<EmployeesPage />} />
           <Route path="/hr/attendance" element={<AttendancePage />} />
           <Route path="/hr/my-attendance" element={<MyAttendancePage />} />
+          <Route path="/finance/expenses" element={<ExpensesPage />} />
+          <Route path="/finance/expenses/:id" element={<ExpenseDetailPage />} />
+          <Route path="/finance/transactions" element={<TransactionsPage />} />
         </Route>
       </Route>
     </Routes>
