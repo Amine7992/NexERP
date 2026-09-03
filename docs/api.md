@@ -78,5 +78,7 @@ This file documents conventions that apply across all endpoints rather than dupl
 | `GET /api/v1/finance/transactions/summary` | Total income/expense/net for a date range | `finance.view` |
 | `GET/POST/PUT /api/v1/production-orders`, `.../{id}` | Production order management (search/status/product filters) | `production.view/create/update` |
 | `POST /api/v1/production-orders/{id}/{plan,start,complete,cancel}` | Production order lifecycle transitions | `production.update` |
+| `GET/POST /api/v1/shipments`, `.../{id}` | Shipment tracking for a sales order (search/status/order filters) | `logistics.view/create` |
+| `POST /api/v1/shipments/{id}/{dispatch,deliver,cancel}` | Shipment lifecycle transitions | `logistics.update` |
 
 More endpoints are added, and this table updated, as each module ships (see `docs/roadmap.md`).

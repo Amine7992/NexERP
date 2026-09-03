@@ -9,7 +9,7 @@ Status is kept honest here: a phase is marked done only once its code compiles, 
 | 2 | Auth, users, roles, permissions, sessions, audit log | Done (backend + frontend) |
 | 3 | ERP core: products, inventory, warehouses, customers, suppliers | Done (backend + frontend) |
 | 4 | Business: sales, purchases, invoices, payments | Done (backend + frontend) |
-| 5 | Enterprise: HR, finance, production, logistics | HR + finance + production done (backend + frontend); logistics planned |
+| 5 | Enterprise: HR, finance, production, logistics | Done (backend + frontend) |
 | 6 | Experience: dashboard, analytics, notifications, command palette, global search, animations, themes | Planned |
 | 7 | AI: forecasting, anomaly detection, insights, assistant | Planned |
 | 8 | Quality: tests, security audit, performance, accessibility | Planned |
@@ -113,3 +113,18 @@ Expenses get a paginated list (search + category/status filters), a create/edit 
 ## Phase 5 — Production (frontend)
 
 A list page (search + status filter), a create page with a dynamic component-line table (product picker, live-editable required quantities), and a detail page exposing only the lifecycle action valid for the current status (Plan, Start, Complete, Cancel), gated by `production.update`. Same verification caveat as the rest of the frontend.
+
+## Phase 5 — Logistics (backend)
+
+- **Schema:** `V12__logistics_schema.sql` (`shipments`, `shipment_items` - a one-time copy of the sales order's lines at shipment-creation time, matching Invoice's "own copy, not a live view" precedent). `shipment_number` uses the same `OrderNumberGenerator` as every other order type (`SHP-` prefix).
+- **Shipments:** `ShipmentService` tracks the physical fulfillment of a sales order - carrier, tracking number, dispatch/delivery timestamps - through PENDING → IN_TRANSIT → DELIVERED, or CANCELLED before delivery. Deliberately **does not touch stock**: `SalesOrder.ship()` already owns that consequence, so creating a shipment is an independent action a logistics user takes when goods are physically dispatched, matching how Invoice already depends on Sales's public service rather than being triggered by it (respects the modular-monolith boundary between domains). A sales order can have at most one non-cancelled shipment at a time - enforced in the service, not the schema, so a fresh shipment can still be created after a cancelled one.
+- **Permissions:** reuses `logistics.view/create/update` from the Phase 2 catalog. Note: unlike every other module in this phase, the catalog has no dedicated `LOGISTICS_MANAGER` role (only `SUPER_ADMIN`/`ADMIN` get it by default, plus `VIEWER` for read) - this was an existing Phase 2 decision, left as-is rather than "fixed" with an unrequested migration.
+- **Tests:** `ShipmentServiceTest` - item-copying on creation, the one-active-shipment-per-order invariant (and that a new one is allowed after cancelling), the dispatch/deliver state machine, invalid-transition rejections.
+
+**Not built yet:** nothing outstanding for this slice's scope.
+
+## Phase 5 — Logistics (frontend)
+
+A list page (search + status filter), a create dialog (sales order picker + carrier/tracking/notes - no dynamic items, since they're copied server-side), and a detail page exposing only the lifecycle action valid for the current status (Dispatch, Mark delivered, Cancel), gated by `logistics.update`. Same verification caveat as the rest of the frontend.
+
+Phase 5 is now complete end to end (HR, Finance, Production, Logistics) - backend and frontend, for all four sub-domains.
