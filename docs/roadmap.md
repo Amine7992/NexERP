@@ -9,7 +9,7 @@ Status is kept honest here: a phase is marked done only once its code compiles, 
 | 2 | Auth, users, roles, permissions, sessions, audit log | Done (backend + frontend) |
 | 3 | ERP core: products, inventory, warehouses, customers, suppliers | Done (backend + frontend) |
 | 4 | Business: sales, purchases, invoices, payments | Done (backend + frontend) |
-| 5 | Enterprise: HR, finance, production, logistics | HR done (backend + frontend); finance/production/logistics planned |
+| 5 | Enterprise: HR, finance, production, logistics | HR + finance done (backend + frontend); production/logistics planned |
 | 6 | Experience: dashboard, analytics, notifications, command palette, global search, animations, themes | Planned |
 | 7 | AI: forecasting, anomaly detection, insights, assistant | Planned |
 | 8 | Quality: tests, security audit, performance, accessibility | Planned |
@@ -86,3 +86,17 @@ Phase 5's scope is four sub-domains - HR, finance, production, logistics. This p
 ## Phase 5 — HR (frontend)
 
 Departments and Positions follow the Warehouse pattern (simple list + create/edit dialog, no delete). Employees get a paginated list (search + department/position/status filters), a create/edit dialog, soft delete, and a "link login account" dialog for wiring an employee to a user for self-service. Attendance has two screens: a staff-facing paginated history (employee filter + a manual "record attendance" dialog for corrections/absences) gated by `hr.view`/`hr.update`, and a self-service "My attendance" page gated by `hr.self.view`/`hr.self.checkin` that resolves the current user's own employee profile, shows today's check-in/check-out state, and lists recent history - with a plain-language message instead of a crash if the current user has no linked employee record. Same verification caveat as the rest of the frontend: `tsc -b`, `npm run lint`, `npm run build`, and `npm run test` all pass and the dev server boots the app shell, but no screen has been exercised against a live backend in a browser in this environment.
+
+## Phase 5 — Finance (backend)
+
+- **Schema:** `V10__finance_expenses_transactions_schema.sql` (`expenses`, `transactions`). `expense_number` is generated the same way every other order/invoice number is (`OrderNumberGenerator`).
+- **Expenses:** `ExpenseService` owns a full approval lifecycle - DRAFT → SUBMITTED → APPROVED → PAID, or REJECTED (from SUBMITTED) / CANCELLED (any time before PAID). Only DRAFT expenses are editable. Marking one PAID is the only action that writes to the ledger below - everything before that is a commitment, not money that has actually moved.
+- **Transactions:** `TransactionService` owns an append-only ledger with **no create endpoint** - `record()` is called only from the two places money actually moves in this codebase: `InvoiceService.recordPayment` (writes an INCOME row) and `ExpenseService.markPaid` (writes an EXPENSE row). This was a deliberate design choice over a manually-entered ledger, which the task rules explicitly warned against as a "fake" implementation - a derived, always-consistent ledger is the honest version of this feature. Exposed read-only under `/api/v1/finance/transactions` (paginated, type/date-filterable) plus a `/summary` endpoint (total income/expense/net for a date range).
+- **Permissions:** reuses `finance.view`/`finance.create` from the Phase 2 catalog exactly as Phase 4's Invoice module already established the precedent for (no `finance.update` exists, so `finance.create` covers every expense mutation including submit/approve/reject/mark-paid/cancel) - no new permissions were added.
+- **Tests:** `ExpenseServiceTest` (full lifecycle including the paid-expense-writes-a-real-transaction assertion, invalid-transition rejections) and a new `InvoiceServiceTest` case confirming a recorded payment shows up in the ledger.
+
+**Not built yet:** nothing outstanding for this slice's scope. Accounts-payable-style tracking of money paid out to suppliers (there is currently no "payment against a purchase order" concept, only the sales-side Invoice/Payment) is a natural future extension but was not part of this slice.
+
+## Phase 5 — Finance (frontend)
+
+Expenses get a paginated list (search + category/status filters), a create/edit dialog (edit only reachable from DRAFT), and a detail page exposing only the actions valid for the current status (submit, approve/reject with a reason prompt, mark paid, cancel), gated by `finance.create`. Transactions is a read-only ledger page - three summary tiles (total income/expense/net) for a date range plus a paginated, type-filterable table - with no create action anywhere in the UI, matching the backend's read-only design. Same verification caveat as the rest of the frontend: `tsc -b`, `npm run lint`, `npm run build`, and `npm run test` all pass, but no screen has been exercised against a live backend in a browser in this environment.

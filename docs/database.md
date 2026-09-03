@@ -24,6 +24,7 @@ PostgreSQL is the single system of record. Schema changes are made exclusively t
 | `V7__invoices_payments_schema.sql` | invoices, invoice_items, payments | Done |
 | `V8__hr_schema.sql` | departments, positions, employees, attendance_records | Done |
 | `V9__seed_hr_self_service_permissions.sql` | `hr.self.view` / `hr.self.checkin` permissions + role grants | Done |
+| `V10__finance_expenses_transactions_schema.sql` | expenses, transactions | Done |
 
 This table is updated as each migration lands; it is the honest record of what schema actually exists, as opposed to the full target table list in the top-level project brief (which describes the eventual system, not the current one).
 

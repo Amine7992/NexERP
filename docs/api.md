@@ -72,5 +72,9 @@ This file documents conventions that apply across all endpoints rather than dupl
 | `GET/POST /api/v1/hr/attendance` | Paginated attendance ledger / manual entry-correction | `hr.view` / `hr.update` |
 | `GET /api/v1/hr/attendance/me` | The caller's own attendance history | `hr.self.view` |
 | `POST /api/v1/hr/attendance/me/{check-in,check-out}` | Self-service clock in/out | `hr.self.checkin` |
+| `GET/POST/PUT /api/v1/expenses`, `.../{id}` | Expense management (search/category/status filters) | `finance.view` / `finance.create` |
+| `POST /api/v1/expenses/{id}/{submit,approve,reject,mark-paid,cancel}` | Expense approval lifecycle | `finance.create` |
+| `GET /api/v1/finance/transactions` | Paginated transactions ledger (type/date filters) - system-populated only, no write endpoint | `finance.view` |
+| `GET /api/v1/finance/transactions/summary` | Total income/expense/net for a date range | `finance.view` |
 
 More endpoints are added, and this table updated, as each module ships (see `docs/roadmap.md`).
