@@ -9,6 +9,8 @@ import { useCommandPaletteStore } from '@/stores/command-palette-store'
 import { search } from './api'
 import type { SearchResultResponse } from './types'
 
+const FOCUSABLE_SELECTOR = 'input, button:not([disabled]), [tabindex]:not([tabindex="-1"])'
+
 const typeLabels: Record<string, string> = {
   PRODUCT: 'Product',
   CUSTOMER: 'Customer',
@@ -34,6 +36,8 @@ export function CommandPalette() {
   const [activeIndex, setActiveIndex] = useState(0)
   const [wasOpen, setWasOpen] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
+  const panelRef = useRef<HTMLDivElement>(null)
+  const previouslyFocused = useRef<HTMLElement | null>(null)
   const navigate = useNavigate()
   const status = useAuthStore((state) => state.status)
 
@@ -62,9 +66,35 @@ export function CommandPalette() {
     setWasOpen(false)
   }
 
-  // Focusing the input is an imperative DOM operation, so it stays in an Effect.
+  // Focus management is an imperative DOM concern, so it stays in an Effect:
+  // remember what had focus, move focus in, trap Tab/Shift+Tab inside the
+  // palette, and restore focus on close - the same contract the shared
+  // Dialog component provides, reimplemented here since this overlay isn't
+  // built on Dialog.
   useEffect(() => {
-    if (open) requestAnimationFrame(() => inputRef.current?.focus())
+    if (!open) return
+    previouslyFocused.current = document.activeElement as HTMLElement | null
+    requestAnimationFrame(() => inputRef.current?.focus())
+
+    const onTab = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== 'Tab') return
+      const items = Array.from(panelRef.current?.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR) ?? [])
+      if (items.length === 0) return
+      const first = items[0]
+      const last = items[items.length - 1]
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault()
+        first.focus()
+      }
+    }
+    document.addEventListener('keydown', onTab)
+    return () => {
+      document.removeEventListener('keydown', onTab)
+      previouslyFocused.current?.focus()
+    }
   }, [open])
 
   const { data: results, isFetching } = useQuery({
@@ -96,7 +126,13 @@ export function CommandPalette() {
   return createPortal(
     <div className="fixed inset-0 z-[60] flex items-start justify-center pt-24">
       <div className="fixed inset-0 bg-black/50" onClick={() => setOpen(false)} aria-hidden="true" />
-      <div className="relative z-10 w-full max-w-lg overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-2xl">
+      <div
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Search"
+        className="relative z-10 w-full max-w-lg overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-2xl"
+      >
         <div className="flex items-center gap-2 border-b border-border px-3">
           <Search className="size-4 text-muted-foreground" />
           <input
