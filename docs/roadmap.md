@@ -10,8 +10,8 @@ Status is kept honest here: a phase is marked done only once its code compiles, 
 | 3 | ERP core: products, inventory, warehouses, customers, suppliers | Done (backend + frontend) |
 | 4 | Business: sales, purchases, invoices, payments | Done (backend + frontend) |
 | 5 | Enterprise: HR, finance, production, logistics | Done (backend + frontend) |
-| 6 | Experience: dashboard, analytics, notifications, command palette, global search, animations, themes | Planned |
-| 7 | AI: forecasting, anomaly detection, insights, assistant | Planned |
+| 6 | Experience: dashboard, analytics, notifications, command palette, global search, animations, themes | Dashboard, notifications, search, themes done (backend + frontend); animations/deeper analytics not started |
+| 7 | AI: forecasting, anomaly detection, insights, assistant | Blocked - needs a user decision on LLM provider/API keys (see note below) |
 | 8 | Quality: tests, security audit, performance, accessibility | Planned |
 | 9 | Production readiness: CI/CD hardening, monitoring, deployment docs | Planned |
 
@@ -128,3 +128,27 @@ A list page (search + status filter), a create page with a dynamic component-lin
 A list page (search + status filter), a create dialog (sales order picker + carrier/tracking/notes - no dynamic items, since they're copied server-side), and a detail page exposing only the lifecycle action valid for the current status (Dispatch, Mark delivered, Cancel), gated by `logistics.update`. Same verification caveat as the rest of the frontend.
 
 Phase 5 is now complete end to end (HR, Finance, Production, Logistics) - backend and frontend, for all four sub-domains.
+
+## Phase 6 — Themes, Dashboard, Notifications, Global search (backend)
+
+Phase 6's scope is seven items: dashboard, analytics, notifications, command palette, global search, animations, themes. This pass covers notifications and global search on the backend (dashboard/themes/command palette are frontend-only against existing APIs; analytics beyond the dashboard's KPI tiles and animations are not started - see the frontend section and "Not built yet" below).
+
+- **Schema:** `V13__notifications_schema.sql` (`notifications` - `read_at` doubles as the read flag and read timestamp).
+- **Notifications:** `NotificationService.notify()` has **no create endpoint** - like the Finance transactions ledger, it's called only from real triggers: `ExpenseService.approve/reject` (notifies the employee who submitted the expense) and `EmployeeService.assignUser` (notifies the user just linked to an employee profile). Every notification endpoint (`GET /notifications`, `/unread-count`, `POST /{id}/read`, `/read-all`) is gated purely by authentication, matching the existing `/api/v1/auth/sessions` self-service precedent, since every operation is scoped to the caller's own rows.
+- **Live push:** a real STOMP-over-WebSocket endpoint (`/ws`), as the architecture doc committed to since Phase 1. Because STOMP runs over an already-open socket, it can't reuse the HTTP JWT filter - `StompAuthChannelInterceptor` validates the bearer token on the STOMP CONNECT frame instead, using the exact same `JwtService` every REST request uses, and attaches a plain `Principal` (not the full Spring Security `Authentication`) to the session so `convertAndSendToUser(email, ...)` addressing is unambiguous. `notify()` persists the row and pushes it live to `/user/queue/notifications` in the same call.
+- **Global search:** `GET /api/v1/search?q=` fans one query out across every module's existing paginated `list(search, ...)` method (the same code path each module's own screen already uses) - Products, Customers, Suppliers, Sales/Purchase/Production orders, Invoices, Employees. There's no single `@PreAuthorize` on the endpoint because results are heterogeneous; instead each category only runs if `CurrentUser.hasAuthority(...)` (a new small helper) confirms the caller holds that module's `.view` permission - exactly as strict as calling each module's own endpoint would be.
+- **Tests:** `NotificationServiceTest` (persistence, unread count, read/read-all, and that a user can never mark another user's notification read); `NotificationWebSocketTest` - a genuine integration test that opens a real WebSocket connection on a random local port, authenticates over STOMP CONNECT, subscribes, and asserts a notification pushed by `NotificationService.notify()` actually arrives client-side (plus that a connection with an invalid token is rejected); `SearchServiceTest` (a category is only ever returned when the caller holds that permission, even when a matching row exists).
+
+**Not built yet:** deeper analytics/reporting beyond the dashboard's KPI tiles; accounts-payable notifications or other trigger points beyond the two wired above (more can be added the same way as new real events warrant it, without changing the notification infrastructure itself).
+
+## Phase 6 — Themes, Dashboard, Notifications, Global search (frontend)
+
+- **Themes:** a small Zustand store (`light`/`dark`/`system`, persisted to `localStorage`, following OS changes live while `system` is active) toggled from a new Topbar button, using the light/dark CSS tokens that have existed since Phase 1 but had no UI to switch them.
+- **Dashboard:** replaced the explicit "no placeholder numbers yet" page with real KPI tiles composed entirely from existing endpoints (revenue/expenses this month from the Finance transactions summary, expenses awaiting approval, low-stock count, draft sales orders, purchase orders awaiting approval, active employees) - no new backend endpoints needed, and every tile is hidden unless the viewer holds that module's `.view` permission.
+- **Notifications:** a bell in the Topbar (unread-count badge, dropdown with recent notifications, mark-one/mark-all-read) backed by `@stomp/stompjs` for the live push - one WebSocket connection opened for the session's lifetime, subscribed to the user's private queue; a pushed message invalidates the relevant TanStack Query caches rather than being trusted as the source of truth, so a missed push (e.g. backgrounded tab) never leaves the badge count stuck wrong.
+- **Command palette / global search:** Cmd/Ctrl+K (plus a visible "Search…" button in the Topbar for discoverability) opens a palette backed by the real `/api/v1/search` endpoint, with arrow-key navigation and Enter-to-open.
+- Same verification caveat as the rest of the frontend: `tsc -b`, `npm run lint`, `npm run build`, and `npm run test` all pass, but no screen has been exercised against a live backend in a browser in this environment - though the WebSocket push itself was verified for real, end-to-end, by the backend integration test described above (a genuine client-server round trip, just not through this frontend's UI).
+
+## A note on Phase 7 (AI)
+
+Phase 7 (forecasting, anomaly detection, insights, an AI assistant) is intentionally not started. Every other phase in this project has been buildable from the existing code, roadmap, and architecture docs alone; Phase 7 is different; it requires a decision only the user can make - which LLM provider to integrate (and its API key/credentials), since this environment has none configured. Building a "real" AI feature without that would mean either fabricating responses (explicitly ruled out) or leaving a dead integration point, so this phase is left as `Blocked` rather than attempted.

@@ -80,5 +80,10 @@ This file documents conventions that apply across all endpoints rather than dupl
 | `POST /api/v1/production-orders/{id}/{plan,start,complete,cancel}` | Production order lifecycle transitions | `production.update` |
 | `GET/POST /api/v1/shipments`, `.../{id}` | Shipment tracking for a sales order (search/status/order filters) | `logistics.view/create` |
 | `POST /api/v1/shipments/{id}/{dispatch,deliver,cancel}` | Shipment lifecycle transitions | `logistics.update` |
+| `GET /api/v1/notifications` | The caller's own notifications (paginated, `unreadOnly` filter) | authenticated |
+| `GET /api/v1/notifications/unread-count` | The caller's unread notification count | authenticated |
+| `POST /api/v1/notifications/{id}/read` \| `/read-all` | Mark one/all of the caller's notifications read | authenticated |
+| `WS /ws` (STOMP) | Live push - the caller's own notifications arrive on `/user/queue/notifications` | bearer token on the STOMP CONNECT frame |
+| `GET /api/v1/search?q=` | Global search across every module the caller can view | authenticated (each result category individually checks its own `.view` permission) |
 
 More endpoints are added, and this table updated, as each module ships (see `docs/roadmap.md`).

@@ -27,6 +27,7 @@ PostgreSQL is the single system of record. Schema changes are made exclusively t
 | `V10__finance_expenses_transactions_schema.sql` | expenses, transactions | Done |
 | `V11__production_schema.sql` | production_orders, production_order_items | Done |
 | `V12__logistics_schema.sql` | shipments, shipment_items | Done |
+| `V13__notifications_schema.sql` | notifications | Done |
 
 This table is updated as each migration lands; it is the honest record of what schema actually exists, as opposed to the full target table list in the top-level project brief (which describes the eventual system, not the current one).
 
