@@ -19,6 +19,11 @@ PostgreSQL is the single system of record. Schema changes are made exclusively t
 | `V2__seed_roles_and_permissions.sql` | Permission catalog + default system roles | Done |
 | `V3__inventory_schema.sql` | categories, products, warehouses, inventory, inventory_movements | Done |
 | `V4__customers_suppliers_schema.sql` | customers, customer_addresses, suppliers, supplier_addresses | Done |
+| `V5__sales_orders_schema.sql` | sales_orders, sales_order_items | Done |
+| `V6__purchase_orders_schema.sql` | purchase_orders, purchase_order_items | Done |
+| `V7__invoices_payments_schema.sql` | invoices, invoice_items, payments | Done |
+| `V8__hr_schema.sql` | departments, positions, employees, attendance_records | Done |
+| `V9__seed_hr_self_service_permissions.sql` | `hr.self.view` / `hr.self.checkin` permissions + role grants | Done |
 
 This table is updated as each migration lands; it is the honest record of what schema actually exists, as opposed to the full target table list in the top-level project brief (which describes the eventual system, not the current one).
 

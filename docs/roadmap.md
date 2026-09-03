@@ -9,7 +9,7 @@ Status is kept honest here: a phase is marked done only once its code compiles, 
 | 2 | Auth, users, roles, permissions, sessions, audit log | Done (backend + frontend) |
 | 3 | ERP core: products, inventory, warehouses, customers, suppliers | Done (backend + frontend) |
 | 4 | Business: sales, purchases, invoices, payments | Done (backend + frontend) |
-| 5 | Enterprise: HR, finance, production, logistics | Planned |
+| 5 | Enterprise: HR, finance, production, logistics | HR done (backend + frontend); finance/production/logistics planned |
 | 6 | Experience: dashboard, analytics, notifications, command palette, global search, animations, themes | Planned |
 | 7 | AI: forecasting, anomaly detection, insights, assistant | Planned |
 | 8 | Quality: tests, security audit, performance, accessibility | Planned |
@@ -69,3 +69,20 @@ Full screens for every Phase 3 entity, following the Phase 2 pattern (react-hook
 ## Phase 4 — frontend
 
 Sales orders and purchase orders each get a list page (search + status filter), a create page with a dynamic line-item table (`useFieldArray`, product picker auto-fills unit price/cost, live subtotal), and a detail page rendering the current status plus only the lifecycle actions valid from that status and gated by the matching permission (e.g. a sales order only offers "Ship" from CONFIRMED/PROCESSING; a purchase order only offers "Approve" to a `purchases.approve` holder from SUBMITTED). Invoices get a list page, a create page that toggles between generating from a sales order (its lines are copied server-side) or manual line items, and a detail page showing items, the running payment list and balance due, with a "Record payment" dialog and status-appropriate actions (issue, mark overdue, cancel). Same verification caveat as the Phase 3 frontend: build/lint/test pass and the dev server boots the app shell, but no screen has been exercised against a live backend in a browser in this environment.
+
+## Phase 5 — HR (backend)
+
+Phase 5's scope is four sub-domains - HR, finance, production, logistics. This pass implements HR completely (schema, services, permissions, tests); finance (transactions/expenses beyond invoicing), production and logistics are still planned, so the phase as a whole is partial. HR was picked first because the Phase 2 permission catalog and the `EMPLOYEE` role were already reserved for it (see V2's comment: *"EMPLOYEE's self-service permission set is added alongside the HR module (Phase 5)"*).
+
+- **Schema:** `V8__hr_schema.sql` (departments, positions, employees, attendance_records) and `V9__seed_hr_self_service_permissions.sql`. `employee_number` is generated the same way sales/purchase order numbers are (`OrderNumberGenerator`), for the same reason.
+- **Departments & positions:** simple reference data, no delete endpoint - mirrors `Warehouse` (create/update only, no destructive path yet).
+- **Employees:** `EmployeeService` - SKU-style unique `employee_number`, optional department/position, soft-deletable (mirrors `Customer`/`Supplier`), and an optional one-to-one link (`userId`) to a login account for self-service, enforced as unique so one login can't front two employee records.
+- **Attendance:** `AttendanceService` - one `attendance_records` row per employee per work date. Checking in creates it, checking out fills in the other half, and HR staff can write a record directly for absences/leave/corrections (an upsert on the same unique `(employee_id, work_date)` key). Guards against double check-in and check-out-before-check-in.
+- **Permissions:** reuses `hr.view` / `hr.create` / `hr.update` from the Phase 2 catalog for HR-staff endpoints, and adds two new ones in V9 - `hr.self.view` and `hr.self.checkin` - granted to `EMPLOYEE` (self-service only) and back-filled onto `SUPER_ADMIN`, `ADMIN`, `HR_MANAGER` and (view-only) `VIEWER`, mirroring V2's per-role logic exactly (V2's own grants are historical and don't retroactively pick up permissions created later, so each role needed an explicit new grant here).
+- **Tests:** `EmployeeServiceTest` and `AttendanceServiceTest` cover employee-number generation, the soft-delete lifecycle, the one-user-per-employee invariant, and the check-in/check-out state machine (double check-in, check-out-before-check-in, manual corrections) - not just that endpoints respond.
+
+**Not built yet (within HR):** nothing outstanding for the scope implemented. **Not built at all (rest of Phase 5):** finance's transactions/expenses beyond invoicing, production orders, logistics/shipments.
+
+## Phase 5 — HR (frontend)
+
+Departments and Positions follow the Warehouse pattern (simple list + create/edit dialog, no delete). Employees get a paginated list (search + department/position/status filters), a create/edit dialog, soft delete, and a "link login account" dialog for wiring an employee to a user for self-service. Attendance has two screens: a staff-facing paginated history (employee filter + a manual "record attendance" dialog for corrections/absences) gated by `hr.view`/`hr.update`, and a self-service "My attendance" page gated by `hr.self.view`/`hr.self.checkin` that resolves the current user's own employee profile, shows today's check-in/check-out state, and lists recent history - with a plain-language message instead of a crash if the current user has no linked employee record. Same verification caveat as the rest of the frontend: `tsc -b`, `npm run lint`, `npm run build`, and `npm run test` all pass and the dev server boots the app shell, but no screen has been exercised against a live backend in a browser in this environment.

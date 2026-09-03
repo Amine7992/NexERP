@@ -54,5 +54,23 @@ This file documents conventions that apply across all endpoints rather than dupl
 | `POST /api/v1/inventory/{stock-in,stock-out,transfer,adjust,reserve,release-reservation}` | Stock operations | `inventory.update` |
 | `GET/POST/PUT/DELETE /api/v1/customers`, `.../{id}` | Customer management | `sales.view/create/update` |
 | `GET/POST/PUT/DELETE /api/v1/suppliers`, `.../{id}` | Supplier management | `purchases.view/create/update` |
+| `GET/POST/PUT /api/v1/sales-orders`, `.../{id}` | Sales order management (search/status/customer filters) | `sales.view/create/update` |
+| `POST /api/v1/sales-orders/{id}/{confirm,process,ship,deliver,complete}` | Sales order lifecycle transitions | `sales.update` |
+| `POST /api/v1/sales-orders/{id}/cancel` | Cancel a sales order (before shipment) | `sales.cancel` |
+| `GET/POST/PUT /api/v1/purchase-orders`, `.../{id}` | Purchase order management (search/status/supplier filters) | `purchases.view/create/update` |
+| `POST /api/v1/purchase-orders/{id}/{submit,mark-ordered,receive,complete,cancel}` | Purchase order lifecycle transitions | `purchases.update` |
+| `POST /api/v1/purchase-orders/{id}/approve` | Approve a submitted purchase order | `purchases.approve` |
+| `GET/POST /api/v1/invoices`, `.../{id}` | Invoice management (from scratch or generated from a sales order) | `finance.view/create` |
+| `GET /api/v1/invoices/{id}/payments` | List payments recorded against an invoice | `finance.view` |
+| `POST /api/v1/invoices/{id}/{issue,cancel,mark-overdue}` | Invoice lifecycle transitions | `finance.create` |
+| `POST /api/v1/invoices/{id}/payments` | Record a payment (auto-marks the invoice PAID once fully paid) | `finance.create` |
+| `GET/POST/PUT /api/v1/departments`, `.../{id}` | Department management | `hr.view/create/update` |
+| `GET/POST/PUT /api/v1/positions`, `.../{id}` | Position management | `hr.view/create/update` |
+| `GET/POST/PUT/DELETE /api/v1/employees`, `.../{id}` | Employee management (search/department/position/status filters) | `hr.view/create/update` |
+| `POST /api/v1/employees/{id}/assign-user` | Link/unlink an employee to a login account for self-service | `hr.update` |
+| `GET /api/v1/employees/me` | The caller's own employee profile | `hr.self.view` |
+| `GET/POST /api/v1/hr/attendance` | Paginated attendance ledger / manual entry-correction | `hr.view` / `hr.update` |
+| `GET /api/v1/hr/attendance/me` | The caller's own attendance history | `hr.self.view` |
+| `POST /api/v1/hr/attendance/me/{check-in,check-out}` | Self-service clock in/out | `hr.self.checkin` |
 
 More endpoints are added, and this table updated, as each module ships (see `docs/roadmap.md`).
