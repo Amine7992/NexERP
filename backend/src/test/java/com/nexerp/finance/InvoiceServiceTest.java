@@ -7,6 +7,7 @@ import com.nexerp.finance.domain.Invoice;
 import com.nexerp.finance.domain.InvoiceStatus;
 import com.nexerp.finance.domain.PaymentMethod;
 import com.nexerp.finance.service.InvoiceService;
+import com.nexerp.finance.service.TransactionService;
 import com.nexerp.finance.web.InvoiceItemRequest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -16,6 +17,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -36,6 +38,8 @@ class InvoiceServiceTest {
     private InvoiceService invoiceService;
     @Autowired
     private CustomerRepository customerRepository;
+    @Autowired
+    private TransactionService transactionService;
 
     private UUID customerId;
 
@@ -102,6 +106,17 @@ class InvoiceServiceTest {
         assertThatThrownBy(() -> invoiceService.cancel(invoice.getId()))
                 .isInstanceOf(ApiException.class)
                 .hasMessageContaining("payments");
+    }
+
+    @Test
+    void recordPayment_writesARealTransactionToTheLedger() {
+        Invoice invoice = createInvoice(BigDecimal.valueOf(100), BigDecimal.ONE, BigDecimal.ZERO);
+        invoiceService.issue(invoice.getId());
+
+        invoiceService.recordPayment(invoice.getId(), BigDecimal.valueOf(100), PaymentMethod.CASH, null);
+
+        var summary = transactionService.summarize(Instant.now().minusSeconds(60), Instant.now().plusSeconds(60));
+        assertThat(summary.totalIncome()).isEqualByComparingTo("100");
     }
 
     @Test

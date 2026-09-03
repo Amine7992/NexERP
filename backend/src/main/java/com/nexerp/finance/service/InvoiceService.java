@@ -12,6 +12,7 @@ import com.nexerp.finance.domain.InvoiceItem;
 import com.nexerp.finance.domain.InvoiceStatus;
 import com.nexerp.finance.domain.Payment;
 import com.nexerp.finance.domain.PaymentMethod;
+import com.nexerp.finance.domain.TransactionType;
 import com.nexerp.finance.repository.InvoiceRepository;
 import com.nexerp.finance.repository.PaymentRepository;
 import com.nexerp.finance.web.InvoiceItemRequest;
@@ -48,16 +49,19 @@ public class InvoiceService {
     private final PaymentRepository paymentRepository;
     private final CustomerService customerService;
     private final SalesOrderService salesOrderService;
+    private final TransactionService transactionService;
     private final AuditService auditService;
     private final OrderNumberGenerator orderNumberGenerator;
 
     public InvoiceService(InvoiceRepository invoiceRepository, PaymentRepository paymentRepository,
                            CustomerService customerService, SalesOrderService salesOrderService,
-                           AuditService auditService, OrderNumberGenerator orderNumberGenerator) {
+                           TransactionService transactionService, AuditService auditService,
+                           OrderNumberGenerator orderNumberGenerator) {
         this.invoiceRepository = invoiceRepository;
         this.paymentRepository = paymentRepository;
         this.customerService = customerService;
         this.salesOrderService = salesOrderService;
+        this.transactionService = transactionService;
         this.auditService = auditService;
         this.orderNumberGenerator = orderNumberGenerator;
     }
@@ -133,6 +137,9 @@ public class InvoiceService {
         if (newlyPaid.compareTo(invoice.getTotal()) == 0) {
             invoice.setStatus(InvoiceStatus.PAID);
         }
+        transactionService.record(TransactionType.INCOME, amount,
+                "Payment for invoice " + invoice.getInvoiceNumber(), "INVOICE_PAYMENT", payment.getId(),
+                payment.getPaidAt());
         audit(invoiceId, AuditAction.PAYMENT_RECORDED);
         return payment;
     }
