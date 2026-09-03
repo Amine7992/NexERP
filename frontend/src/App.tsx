@@ -1,12 +1,27 @@
-import { Button } from '@/components/ui/button'
+import { useEffect } from 'react'
+import { Route, Routes } from 'react-router-dom'
+import { bootstrapSession } from '@/lib/api-client'
+import { RequireAuth } from '@/routes/RequireAuth'
+import { AppShell } from '@/components/layout/AppShell'
+import LoginPage from '@/features/auth/LoginPage'
+import DashboardPage from '@/features/dashboard/DashboardPage'
+import UsersPage from '@/features/users/UsersPage'
 
 function App() {
+  useEffect(() => {
+    void bootstrapSession()
+  }, [])
+
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-background text-foreground">
-      <h1 className="text-2xl font-semibold">NexERP</h1>
-      <p className="text-muted-foreground">Frontend scaffold is up and running.</p>
-      <Button>Get started</Button>
-    </div>
+    <Routes>
+      <Route path="/login" element={<LoginPage />} />
+      <Route element={<RequireAuth />}>
+        <Route element={<AppShell />}>
+          <Route path="/" element={<DashboardPage />} />
+          <Route path="/users" element={<UsersPage />} />
+        </Route>
+      </Route>
+    </Routes>
   )
 }
 
